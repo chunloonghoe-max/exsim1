@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>EXSIM DEVELOPMENT SDN BHD - RANDOM TEAM ASSIGNMENT</title>
+  <style>
+    body { font-family: Arial, sans-serif; display: flex; flex-direction: column; align-items: center; margin-top: 50px; }
+    button { padding: 10px 20px; font-size: 18px; border-radius: 8px; cursor: pointer; }
+    #result { margin-top: 20px; font-size: 24px; font-weight: bold; }
+  </style>
+
+  <!-- Firebase SDK -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-database-compat.js"></script>
+  <script>
+    // 🔹 你的 Firebase 配置
+    const firebaseConfig = {
+      apiKey: "AIzaSyCzvGT4t-Q0cFDvdXwbbtUmW00caDPzJn4",
+      authDomain: "random-team-69960.firebaseapp.com",
+      databaseURL: "https://random-team-69960-default-rtdb.firebaseio.com",
+      projectId: "random-team-69960",
+      storageBucket: "random-team-69960.firebasestorage.app",
+      messagingSenderId: "246355103264",
+      appId: "1:246355103264:web:aac0e2125ff91d02e13645",
+      measurementId: "G-SJX57LDJCP"
+    };
+
+    // 初始化 Firebase
+    firebase.initializeApp(firebaseConfig);
+    const db = firebase.database();
+  </script>
+</head>
+
+<body>
+  <h1>EXSIM DEVELOPMENT SDN BHD - RANDOM TEAM ASSIGNMENT</h1>
+  <p>Enter your name, then the system will randomly assign you to Team A, Team B, or Team C (max 6 members per team)</p>
+  <input id="username" type="text" placeholder="Enter your name" style="padding:8px;font-size:16px;" />
+  <button onclick="assignTeam()">Assign me to a team</button>
+  <div id="result"></div>
+
+  <h2>Team List</h2>
+  <button onclick="showMaster()">View team lists</button>
+  <div id="master"></div>
+
+  <script>
+    const teams = ["Team A", "Team B", "Team C"];
+
+    function assignTeam() {
+      const name = document.getElementById("username").value.trim();
+      if (!name) { alert("Please enter your name!"); return; }
+
+      db.ref('teams').get().then(snapshot => {
+        let teamMembers = snapshot.val() || { "Team A": [], "Team B": [], "Team C": [] };
+        const availableTeams = teams.filter(t => teamMembers[t].length < 6);
+        if (availableTeams.length === 0) {
+          document.getElementById("result").innerText = "All teams are full!";
+          return;
+        }
+        const team = availableTeams[Math.floor(Math.random() * availableTeams.length)];
+        teamMembers[team].push(name);
+
+        db.ref('teams').set(teamMembers);
+        document.getElementById("result").innerText = `${name} has been assigned to: ${team}`;
+        showMaster();
+      });
+    }
+
+    function showMaster() {
+      db.ref('teams').get().then(snapshot => {
+        const teamMembers = snapshot.val() || { "Team A": [], "Team B": [], "Team C": [] };
+        let html = "";
+        teams.forEach(team => {
+          html += `<h3>${team} (${teamMembers[team].length}/6)</h3>`;
+          if (teamMembers[team].length === 0) {
+            html += "<p>No members yet</p>";
+          } else {
+            html += "<ul>";
+            teamMembers[team].forEach((name, index) => {
+              html += `<li>${name} <button onclick="removeMember('${team}', ${index})">Remove</button></li>`;
+            });
+            html += "</ul>";
+          }
+        });
+        document.getElementById("master").innerHTML = html;
+      });
+    }
+
+    function removeMember(team, index) {
+      const pwd = prompt("Enter password to remove member:");
+      if (pwd === "1234") {
+        db.ref('teams').get().then(snapshot => {
+          let teamMembers = snapshot.val() || { "Team A": [], "Team B": [], "Team C": [] };
+          teamMembers[team].splice(index, 1);
+          db.ref('teams').set(teamMembers);
+          showMaster();
+        });
+      } else {
+        alert("Wrong password! Member not removed.");
+      }
+    }
+
+    // 页面加载自动显示团队列表
+    showMaster();
+  </script>
+</body>
+</html>
